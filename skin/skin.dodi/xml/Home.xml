@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window id="10000">
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <controls>
+
+    <!-- Sfondo di base -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <aspectratio>scale</aspectratio>
+      <texture>background.jpg</texture>
+    </control>
+
+    <!-- Fanart dell'elemento focalizzato (scurito dalla sfumatura sotto) -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <aspectratio>scale</aspectratio>
+      <fadetime>400</fadetime>
+      <texture background="true">$INFO[Container(9100).ListItem.Art(fanart)]</texture>
+      <visible>Control.HasFocus(9100) + !String.IsEmpty(Container(9100).ListItem.Art(fanart))</visible>
+      <animation effect="fade" time="300">VisibleChange</animation>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <aspectratio>scale</aspectratio>
+      <fadetime>400</fadetime>
+      <texture background="true">$INFO[Container(9200).ListItem.Art(tvshow.fanart)]</texture>
+      <visible>Control.HasFocus(9200) + !String.IsEmpty(Container(9200).ListItem.Art(tvshow.fanart))</visible>
+      <animation effect="fade" time="300">VisibleChange</animation>
+    </control>
+
+    <!-- Sfumatura scura per leggibilita' -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture>gradient_dark.png</texture>
+    </control>
+
+    <!-- Nome e orologio -->
+    <control type="label">
+      <left>80</left>
+      <top>62</top>
+      <width>300</width>
+      <height>50</height>
+      <font>font_medium</font>
+      <textcolor>text_primary</textcolor>
+      <label>DoDi</label>
+    </control>
+    <control type="label">
+      <left>1500</left>
+      <top>66</top>
+      <width>340</width>
+      <height>44</height>
+      <font>font_small</font>
+      <textcolor>text_secondary</textcolor>
+      <align>right</align>
+      <label>$INFO[System.Time]</label>
+    </control>
+
+    <!-- Barra superiore: menu principale a pillole -->
+    <control type="list" id="9000">
+      <left>360</left>
+      <top>50</top>
+      <width>1200</width>
+      <height>80</height>
+      <orientation>horizontal</orientation>
+      <ondown>9100</ondown>
+      <scrolltime>200</scrolltime>
+      <itemlayout width="200" height="80">
+        <control type="label">
+          <left>0</left>
+          <top>0</top>
+          <width>200</width>
+          <height>80</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>font_medium</font>
+          <textcolor>text_secondary</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="200" height="80">
+        <control type="image">
+          <left>0</left>
+          <top>6</top>
+          <width>200</width>
+          <height>68</height>
+          <texture border="45" colordiffuse="white">pill.png</texture>
+        </control>
+        <control type="label">
+          <left>0</left>
+          <top>0</top>
+          <width>200</width>
+          <height>80</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>font_medium</font>
+          <textcolor>text_on_pill</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+      </focusedlayout>
+      <content>
+        <item>
+          <label>$LOCALIZE[342]</label>
+          <onclick>ActivateWindow(Videos,videodb://movies/titles/,return)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[20343]</label>
+          <onclick>ActivateWindow(Videos,videodb://tvshows/titles/,return)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[2]</label>
+          <onclick>ActivateWindow(Music)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[19020]</label>
+          <onclick>ActivateWindow(TVChannels)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[24001]</label>
+          <onclick>ActivateWindow(AddonBrowser)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[5]</label>
+          <onclick>ActivateWindow(Settings)</onclick>
+        </item>
+      </content>
+    </control>
+
+    <!-- Scaffale 1: film aggiunti di recente -->
+    <include content="PosterShelf">
+      <param name="list_id" value="9100"/>
+      <param name="label_top" value="170"/>
+      <param name="list_top" value="215"/>
+      <param name="title" value="$LOCALIZE[31000]"/>
+      <param name="path" value="videodb://recentlyaddedmovies/"/>
+      <param name="up" value="9000"/>
+      <param name="down" value="9200"/>
+    </include>
+
+    <!-- Scaffale 2: episodi aggiunti di recente (compare in parte sotto, come su Apple TV) -->
+    <include content="PosterShelf">
+      <param name="list_id" value="9200"/>
+      <param name="label_top" value="700"/>
+      <param name="list_top" value="745"/>
+      <param name="title" value="$LOCALIZE[31001]"/>
+      <param name="path" value="videodb://recentlyaddedepisodes/"/>
+      <param name="up" value="9100"/>
+      <param name="down" value="9200"/>
+    </include>
+
+    <!-- Messaggio se la libreria e' vuota -->
+    <control type="label">
+      <left>260</left>
+      <top>440</top>
+      <width>1400</width>
+      <height>200</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <font>font_medium</font>
+      <textcolor>text_secondary</textcolor>
+      <wrapmultiline>true</wrapmultiline>
+      <label>$LOCALIZE[31002]</label>
+      <visible>Integer.IsEqual(Container(9100).NumItems,0) + Integer.IsEqual(Container(9200).NumItems,0)</visible>
+    </control>
+
+  </controls>
+</window>

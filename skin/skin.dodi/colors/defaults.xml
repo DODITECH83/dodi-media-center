@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<colors>
+  <color name="white">FFFFFFFF</color>
+  <color name="text_primary">FFFFFFFF</color>
+  <color name="text_secondary">B3FFFFFF</color>
+  <color name="text_on_pill">FF101018</color>
+  <color name="accent">FF7C5CFF</color>
+  <color name="background">FF05050E</color>
+  <color name="dim">E6000000</color>
+</colors>

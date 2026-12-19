@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fonts>
+  <fontset id="Default">
+    <font>
+      <name>font_small</name>
+      <filename>arial.ttf</filename>
+      <size>26</size>
+    </font>
+    <font>
+      <name>font_medium</name>
+      <filename>arial.ttf</filename>
+      <size>32</size>
+      <style>bold</style>
+    </font>
+    <font>
+      <name>font_large</name>
+      <filename>arial.ttf</filename>
+      <size>46</size>
+      <style>bold</style>
+    </font>
+  </fontset>
+</fonts>

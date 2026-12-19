@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DoDi Media Center</title>
+  <style>
+    :root { --bg:#05050e; --fg:#f4f4fa; --muted:#a9a9c4; --accent:#7c5cff; --card:#12122a; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:radial-gradient(1200px 600px at 80% -10%, #2a2070 0%, var(--bg) 60%) var(--bg);
+           color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width:760px; margin:0 auto; padding:64px 20px 80px; }
+    h1 { font-size:2.4rem; margin:0 0 4px; }
+    .by { color:var(--muted); margin:0 0 32px; }
+    .card { background:var(--card); border-radius:18px; padding:22px 24px; margin:0 0 18px; }
+    h2 { font-size:1.15rem; margin:0 0 10px; }
+    ol { margin:0; padding-left:20px; }
+    a.btn { display:inline-block; background:var(--accent); color:#fff; text-decoration:none;
+            padding:10px 18px; border-radius:999px; font-weight:600; }
+    code { background:#1d1d40; padding:2px 6px; border-radius:6px; word-break:break-all; }
+    footer { color:var(--muted); font-size:.9rem; margin-top:28px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>DoDi Media Center</h1>
+  <p class="by">Media center gratuito e open source, sviluppato da Adry Doditech.</p>
+
+  <div class="card">
+    <h2>Repository addon</h2>
+    <p><a class="btn" href="repo/repository.dodi/repository.dodi-1.0.0.zip">Scarica repository.dodi</a></p>
+    <ol>
+      <li>Apri DMC e vai in <strong>Addon &gt; Installa da file zip</strong>.</li>
+      <li>Seleziona <code>repository.dodi-1.0.0.zip</code>.</li>
+      <li>Poi <strong>Installa da repository &gt; DoDi Media Center Repository</strong>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Download</h2>
+    <p>Gli installer (Windows, Android / Google TV / Fire TV, Linux) sono nelle <strong>Releases</strong> del progetto su GitHub.</p>
+  </div>
+
+  <footer>
+    Basato su Kodi (GPL-2.0-or-later). "Kodi" è un marchio della XBMC Foundation. DMC non include né promuove addon che danno accesso a contenuti piratati.
+  </footer>
+</main>
+</body>
+</html>
