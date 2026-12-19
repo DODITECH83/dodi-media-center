@@ -1,0 +1,3 @@
+[build]
+  command = 'python3 repo/tools/generate_repo.py --base-url "$URL/repo" --out _site/repo && cp repo/index.html _site/index.html'
+  publish = "_site"
