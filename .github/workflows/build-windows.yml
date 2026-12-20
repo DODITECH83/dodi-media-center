@@ -1,7 +1,7 @@
 name: Build Windows
 
-# Scheletro da calibrare. Segui docs/README.Windows.md del sorgente Kodi alla versione scelta:
-# i passi esatti (download dipendenze, generatore CMake, installer NSIS) cambiano tra versioni.
+# Procedura basata su docs/README.Windows.md di Kodi (build automatica + installer NSIS).
+# Il build completo e' lungo (dipendenze + FFmpeg + Kodi: 1-2 ore).
 on:
   workflow_dispatch:
   push:
@@ -13,46 +13,62 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
-    timeout-minutes: 240
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
 
       - name: Scarica Kodi e applica DMC
+        shell: bash
         run: |
           ./scripts/fetch_upstream.sh
           ./scripts/rebrand.sh work/kodi --strip-languages
 
-      - name: Dipendenze precompilate di Kodi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Installa NSIS (per creare l'installer)
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      - name: Dipendenze di Kodi
         shell: cmd
+        working-directory: work\kodi\tools\buildsteps\windows\x64
         run: |
-          cd work\kodi\project\BuildDependencies
-          call DownloadBuildDeps.bat
+          call download-dependencies.bat
+          call download-dependencies.bat
+          call download-msys2.bat
 
-      - name: Configura (Visual Studio 2022, x64)
+      - name: Compila le librerie (FFmpeg)
+        shell: cmd
+        working-directory: work\kodi\tools\buildsteps\windows\x64
+        run: call make-mingwlibs.bat noprompt
+
+      - name: Compila DMC e crea l'installer
+        shell: pwsh
         run: |
-          # TODO: verifica nel README.Windows.md i parametri richiesti da questa versione di Kodi
-          cmake -S work/kodi -B build-win -G "Visual Studio 17 2022" -A x64
+          $bat = Get-ChildItem -Path work\kodi -Recurse -Filter BuildSetup.bat | Select-Object -First 1
+          if (-not $bat) { throw "BuildSetup.bat non trovato" }
+          Set-Location $bat.DirectoryName
+          cmd /c "BuildSetup.bat nobinaryaddons noprompt"
+          if ($LASTEXITCODE -ne 0) { throw "BuildSetup.bat ha restituito $LASTEXITCODE" }
 
-      - name: Compila
-        run: cmake --build build-win --config Release --parallel
-
-      - name: Pacchetto
+      - name: Raccogli l'installer
+        shell: pwsh
         run: |
-          mkdir -p dist
-          # TODO: usare l'installer NSIS di Kodi (project/Win32BuildSetup) per generare dmc-setup.exe
-          cp -r build-win/Release dist/dmc-windows-x64 || true
-          7z a dmc-windows-x64.zip ./dist/dmc-windows-x64
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem -Path work\kodi\project\Win32BuildSetup -Filter *.exe | Copy-Item -Destination dist
+          Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4
         with:
           name: dmc-windows-x64
-          path: dmc-windows-x64.zip
+          path: dist/*.exe
+          if-no-files-found: error
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dmc-windows-x64.zip
+          files: dist/*.exe
