@@ -10,7 +10,7 @@
 ## Fase 1 - Primo build funzionante
 - [ ] Scegliere l'ultima versione stabile di Kodi e aggiornare `KODI_REF` in `upstream.env`
 - [ ] Far passare il build Linux in CI
-- [ ] Rebranding completo (nome, icone, stringhe, package Android `it.doditech.dmc`)
+- [x] Rebranding completo (nome, loghi, splash, icone, installer, stringhe, package Android `it.doditech.dmc`)
 - [ ] Build Android arm64 + armv7 (Fire TV Stick di vecchia generazione è a 32 bit)
 - [ ] Banner Android TV 320x180 e icona launcher
 
@@ -22,7 +22,7 @@ Finestre da realizzare (ID Kodi):
 - [ ] TV live / PVR
 - [ ] Browser addon e impostazioni (`AddonBrowser`, `Settings`, `SettingsCategory`)
 - [ ] Dialoghi (`DialogSelect`, `DialogYesNo`, `DialogNotification`, tastiera...)
-- [ ] Solo dopo: `--default-skin` attivo di default
+- [x] DoDi è già la skin predefinita (base Estuary + Home DoDi); le finestre sopra vanno riscritte una alla volta
 
 ## Fase 3 - Leggerezza
 - [ ] Misurare dimensione APK, RAM all'avvio e tempo di avvio rispetto a Kodi

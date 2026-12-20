@@ -10,7 +10,7 @@
       <width>1920</width>
       <height>1080</height>
       <aspectratio>scale</aspectratio>
-      <texture>background.jpg</texture>
+      <texture>dodi_background.jpg</texture>
     </control>
 
     <!-- Fanart dell'elemento focalizzato (scurito dalla sfumatura sotto) -->
@@ -43,69 +43,68 @@
       <top>0</top>
       <width>1920</width>
       <height>1080</height>
-      <texture>gradient_dark.png</texture>
+      <texture>dodi_gradient.png</texture>
     </control>
 
-    <!-- Nome e orologio -->
-    <control type="label">
+    <!-- Logo DMC e orologio -->
+    <control type="image">
       <left>80</left>
-      <top>62</top>
-      <width>300</width>
-      <height>50</height>
-      <font>font_medium</font>
-      <textcolor>text_primary</textcolor>
-      <label>DoDi</label>
+      <top>36</top>
+      <width>240</width>
+      <height>66</height>
+      <aspectratio>keep</aspectratio>
+      <texture>special://xbmc/media/vendor_logo.png</texture>
     </control>
     <control type="label">
       <left>1500</left>
-      <top>66</top>
+      <top>52</top>
       <width>340</width>
       <height>44</height>
-      <font>font_small</font>
-      <textcolor>text_secondary</textcolor>
+      <font>font13</font>
+      <textcolor>grey</textcolor>
       <align>right</align>
       <label>$INFO[System.Time]</label>
     </control>
 
-    <!-- Barra superiore: menu principale a pillole -->
+    <!-- Menu principale a pillole -->
     <control type="list" id="9000">
-      <left>360</left>
-      <top>50</top>
-      <width>1200</width>
+      <left>200</left>
+      <top>116</top>
+      <width>1520</width>
       <height>80</height>
       <orientation>horizontal</orientation>
       <ondown>9100</ondown>
       <scrolltime>200</scrolltime>
-      <itemlayout width="200" height="80">
+      <itemlayout width="190" height="80">
         <control type="label">
           <left>0</left>
           <top>0</top>
-          <width>200</width>
+          <width>190</width>
           <height>80</height>
           <align>center</align>
           <aligny>center</aligny>
-          <font>font_medium</font>
-          <textcolor>text_secondary</textcolor>
+          <font>font12</font>
+          <textcolor>grey</textcolor>
           <label>$INFO[ListItem.Label]</label>
         </control>
       </itemlayout>
-      <focusedlayout width="200" height="80">
+      <focusedlayout width="190" height="80">
         <control type="image">
           <left>0</left>
-          <top>6</top>
-          <width>200</width>
-          <height>68</height>
-          <texture border="45" colordiffuse="white">pill.png</texture>
+          <top>8</top>
+          <width>190</width>
+          <height>64</height>
+          <texture border="45" colordiffuse="white">dodi_pill.png</texture>
         </control>
         <control type="label">
           <left>0</left>
           <top>0</top>
-          <width>200</width>
+          <width>190</width>
           <height>80</height>
           <align>center</align>
           <aligny>center</aligny>
-          <font>font_medium</font>
-          <textcolor>text_on_pill</textcolor>
+          <font>font12</font>
+          <textcolor>primary_background</textcolor>
           <label>$INFO[ListItem.Label]</label>
         </control>
       </focusedlayout>
@@ -131,48 +130,41 @@
           <onclick>ActivateWindow(AddonBrowser)</onclick>
         </item>
         <item>
+          <label>$LOCALIZE[7]</label>
+          <onclick>ActivateWindow(Videos,Files,return)</onclick>
+        </item>
+        <item>
           <label>$LOCALIZE[5]</label>
           <onclick>ActivateWindow(Settings)</onclick>
+        </item>
+        <item>
+          <label>$LOCALIZE[13005]</label>
+          <onclick>ActivateWindow(ShutdownMenu)</onclick>
         </item>
       </content>
     </control>
 
     <!-- Scaffale 1: film aggiunti di recente -->
-    <include content="PosterShelf">
+    <include content="DoDiPosterShelf">
       <param name="list_id" value="9100"/>
-      <param name="label_top" value="170"/>
-      <param name="list_top" value="215"/>
-      <param name="title" value="$LOCALIZE[31000]"/>
+      <param name="label_top" value="230"/>
+      <param name="list_top" value="275"/>
+      <param name="title" value="$LOCALIZE[20386]"/>
       <param name="path" value="videodb://recentlyaddedmovies/"/>
       <param name="up" value="9000"/>
       <param name="down" value="9200"/>
     </include>
 
     <!-- Scaffale 2: episodi aggiunti di recente (compare in parte sotto, come su Apple TV) -->
-    <include content="PosterShelf">
+    <include content="DoDiPosterShelf">
       <param name="list_id" value="9200"/>
-      <param name="label_top" value="700"/>
-      <param name="list_top" value="745"/>
-      <param name="title" value="$LOCALIZE[31001]"/>
+      <param name="label_top" value="740"/>
+      <param name="list_top" value="785"/>
+      <param name="title" value="$LOCALIZE[20387]"/>
       <param name="path" value="videodb://recentlyaddedepisodes/"/>
       <param name="up" value="9100"/>
       <param name="down" value="9200"/>
     </include>
-
-    <!-- Messaggio se la libreria e' vuota -->
-    <control type="label">
-      <left>260</left>
-      <top>440</top>
-      <width>1400</width>
-      <height>200</height>
-      <align>center</align>
-      <aligny>center</aligny>
-      <font>font_medium</font>
-      <textcolor>text_secondary</textcolor>
-      <wrapmultiline>true</wrapmultiline>
-      <label>$LOCALIZE[31002]</label>
-      <visible>Integer.IsEqual(Container(9100).NumItems,0) + Integer.IsEqual(Container(9200).NumItems,0)</visible>
-    </control>
 
   </controls>
 </window>

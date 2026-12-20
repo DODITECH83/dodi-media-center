@@ -18,9 +18,9 @@ Questo repository **non contiene il codice di Kodi**. Contiene solo il livello D
 | Cartella | Contenuto |
 |---|---|
 | `upstream.env` | Repository e versione di Kodi su cui si basa DMC (una riga da cambiare per aggiornare) |
-| `scripts/` | Script che scaricano Kodi, applicano il rebranding e le opzioni slim |
+| `scripts/` | Script che scaricano Kodi e applicano il rebranding (`dmc_rebrand.py`) |
 | `build/` | Opzioni CMake del build slim |
-| `branding/` | Loghi e icone DMC (da aggiungere) |
+| `branding/` | `apply_branding.py`: disegna logo, splash, icone e immagini dell'installer DMC al posto di quelli di Kodi |
 | `skin/skin.dodi/` | Skin originale DoDi |
 | `repo/` | Repository addon DMC (pubblicato su GitHub Pages) e strumenti di generazione |
 | `.github/workflows/` | Build automatiche (Linux, Windows, Android/Fire TV) e pubblicazione repository addon |
@@ -31,7 +31,7 @@ Vantaggi: repository piccolo, patch ben visibili, aggiornare Kodi significa camb
 
 ```bash
 ./scripts/fetch_upstream.sh            # clona Kodi in work/kodi alla versione di upstream.env
-./scripts/rebrand.sh work/kodi         # rebranding + opzioni slim (aggiungi --default-skin per usare skin.dodi)
+./scripts/rebrand.sh work/kodi         # rebranding completo: nome, loghi, splash, icone, installer, skin DoDi predefinita
 # poi compila seguendo il workflow della tua piattaforma in .github/workflows/
 ```
 
@@ -52,10 +52,10 @@ Poi in **Settings > Pages** imposta la sorgente su **GitHub Actions** per pubbli
 | Struttura repo, licenza, crediti | Pronto |
 | Script fetch + rebranding | Prima versione, da provare e rifinire sulla versione scelta di Kodi |
 | Workflow Linux / Windows / Android | Scheletri da calibrare (le build di Kodi vanno messe a punto con qualche tentativo) |
-| Skin DoDi | Solo schermata Home e componenti base; mancano le altre finestre (vedi `ROADMAP.md`) |
+| Skin DoDi | Costruita sopra la struttura di Estuary (tutte le finestre funzionano) con colori DoDi e Home in stile Apple TV; le altre finestre vanno riscritte una a una (vedi `ROADMAP.md`) |
 | Repository addon | Generatore pronto, nessun addon ancora |
 
-> Finché la skin DoDi non copre tutte le finestre, lo script **non** la imposta come predefinita: resta Estuary.
+> DoDi è la skin predefinita. Per tornare a Estuary usa `scripts/rebrand.sh --keep-estuary`.
 
 ## Licenza e marchi
 

@@ -68,12 +68,11 @@ def icon(size, text="DMC", radius_ratio=0.22):
 
 
 # --- Texture della skin ---
-Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(MEDIA / "white.png")
-white_shape(260, 390, 22).save(MEDIA / "card_mask.png")      # maschera locandine
-white_shape(100, 100, 50).save(MEDIA / "pill.png")           # evidenziazione menu
-vertical_gradient(16, 512, (0, 0, 0, 90), (0, 0, 0, 235)).save(MEDIA / "gradient_dark.png")
+white_shape(260, 390, 22).save(MEDIA / "dodi_card_mask.png")      # maschera locandine
+white_shape(100, 100, 50).save(MEDIA / "dodi_pill.png")           # evidenziazione menu
+vertical_gradient(16, 512, (0, 0, 0, 90), (0, 0, 0, 235)).save(MEDIA / "dodi_gradient.png")
 bg = background()
-bg.save(MEDIA / "background.jpg", quality=86)
+bg.save(MEDIA / "dodi_background.jpg", quality=86)
 bg.save(RES / "fanart.jpg", quality=86)
 
 # --- Icona addon e asset di branding provvisori ---

@@ -14,4 +14,4 @@ DoDi Media Center è un progetto derivato da **Kodi** (in origine XBMC), svilupp
 Kodi include e usa molte librerie (FFmpeg, libass, Python, ecc.) con le rispettive licenze. L'elenco aggiornato è nel codice sorgente upstream.
 
 ## Skin
-La skin **DoDi** è un lavoro originale di Adry Doditech. Se in futuro verranno riutilizzate parti di Estuary (skin predefinita di Kodi, GPL-2.0-or-later), saranno indicate qui.
+La skin **DoDi** è di Adry Doditech ed è costruita sulla struttura della skin **Estuary** di Kodi (CC BY-SA 4.0 / GPL-2.0-or-later): le finestre non ancora riscritte sono quelle di Estuary con i colori DoDi. Home, colori, texture e grafica DMC sono originali.
