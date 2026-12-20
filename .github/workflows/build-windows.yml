@@ -46,13 +46,11 @@ jobs:
         run: call make-mingwlibs.bat noprompt
 
       - name: Compila DMC e crea l'installer
-        shell: pwsh
+        shell: cmd
+        working-directory: work\kodi\tools\buildsteps\windows\x64
         run: |
-          $bat = Get-ChildItem -Path work\kodi -Recurse -Filter BuildSetup.bat | Select-Object -First 1
-          if (-not $bat) { throw "BuildSetup.bat non trovato" }
-          Set-Location $bat.DirectoryName
-          cmd /c "BuildSetup.bat nobinaryaddons noprompt"
-          if ($LASTEXITCODE -ne 0) { throw "BuildSetup.bat ha restituito $LASTEXITCODE" }
+          dir
+          call BuildSetup.bat nobinaryaddons noprompt
 
       - name: Raccogli l'installer
         shell: pwsh
