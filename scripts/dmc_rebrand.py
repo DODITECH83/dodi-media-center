@@ -12,6 +12,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _write_text_lf(self, data, encoding="utf-8", errors=None, newline=None):
+    """Scrive sempre con fine riga LF (Windows altrimenti converte in CRLF e rovina .po/.xml)."""
+    with open(self, "w", encoding=encoding, errors=errors, newline="\n") as f:
+        return f.write(data)
+
+
+Path.write_text = _write_text_lf
 sys.path.insert(0, str(ROOT / "branding"))
 
 DONATE_EN = ("DoDi Media Center is developed by Adry Doditech and is based on Kodi, an open source project "
@@ -110,6 +119,29 @@ def step_core_files(src: Path, env, make_default: bool):
         txt = re.sub(r'(id="lookandfeel\.skin"[^>]*>\s*<level>\d+</level>\s*<default>)skin\.estuary(</default>)',
                      lambda m: m.group(1) + "skin.dodi" + m.group(2), txt)
     st.write_text(txt, encoding="utf-8")
+
+    # IMPORTANTE: Kodi abilita le add-on incluse solo se sono nel manifest.
+    # Senza questa riga skin.dodi risulta installata ma DISABILITATA e l'avvio fallisce.
+    mf = src / "system/addon-manifest.xml"
+    mt = mf.read_text(encoding="utf-8")
+    if "<addon>skin.dodi</addon>" not in mt:
+        new = re.sub(r"([ \t]*)<addon>skin\.estuary</addon>",
+                     lambda m: m.group(0) + "\n" + m.group(1) + "<addon>skin.dodi</addon>", mt, count=1)
+        if new == mt:
+            raise SystemExit("[DMC] ERRORE: skin.estuary non trovata in system/addon-manifest.xml")
+        mf.write_text(new, encoding="utf-8")
+
+    # Rete di sicurezza: se la skin scelta non si carica, ripiega su Estuary invece di chiudersi.
+    app = src / "xbmc/application/Application.cpp"
+    at = app.read_text(encoding="utf-8")
+    old = "std::static_pointer_cast<const CSettingString>(setting)->GetDefault();"
+    if old in at and "DMC-FALLBACK" not in at:
+        at = at.replace(old, '"skin.estuary"; // DMC-FALLBACK', 1)
+        app.write_text(at, encoding="utf-8")
+    elif "DMC-FALLBACK" not in at:
+        raise SystemExit("[DMC] ERRORE: punto di fallback skin non trovato in Application.cpp")
+
+    print("[DMC] PATCH-AVVIO-V2 applicata: skin.dodi nel manifest + ripiego su Estuary")
 
     cm = src / "CMakeLists.txt"
     lines = cm.read_text(encoding="utf-8").split("\n")
