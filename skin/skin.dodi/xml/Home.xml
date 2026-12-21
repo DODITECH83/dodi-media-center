@@ -21,19 +21,8 @@
       <height>1080</height>
       <aspectratio>scale</aspectratio>
       <fadetime>400</fadetime>
-      <texture background="true">$INFO[Container(9100).ListItem.Art(fanart)]</texture>
-      <visible>Control.HasFocus(9100) + !String.IsEmpty(Container(9100).ListItem.Art(fanart))</visible>
-      <animation effect="fade" time="300">VisibleChange</animation>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>1920</width>
-      <height>1080</height>
-      <aspectratio>scale</aspectratio>
-      <fadetime>400</fadetime>
-      <texture background="true">$INFO[Container(9200).ListItem.Art(tvshow.fanart)]</texture>
-      <visible>Control.HasFocus(9200) + !String.IsEmpty(Container(9200).ListItem.Art(tvshow.fanart))</visible>
+      <texture background="true">$VAR[DoDiFanartVar]</texture>
+      <visible>Control.HasFocus(9100) | Control.HasFocus(9200)</visible>
       <animation effect="fade" time="300">VisibleChange</animation>
     </control>
 
@@ -73,7 +62,8 @@
       <width>1520</width>
       <height>80</height>
       <orientation>horizontal</orientation>
-      <ondown>9100</ondown>
+      <ondown condition="Integer.IsGreater(Container(9100).NumItems,0)">9100</ondown>
+      <ondown condition="Integer.IsGreater(Container(9200).NumItems,0)">9200</ondown>
       <scrolltime>200</scrolltime>
       <itemlayout width="190" height="80">
         <control type="label">
@@ -144,25 +134,31 @@
       </content>
     </control>
 
-    <!-- Scaffale 1: film aggiunti di recente -->
-    <include content="DoDiPosterShelf">
+    <!-- Scaffale 1: cambia con la voce del menu (Film, Serie, Musica, Add-on, altrimenti Preferiti) -->
+    <include content="DoDiShelf">
       <param name="list_id" value="9100"/>
       <param name="label_top" value="230"/>
       <param name="list_top" value="275"/>
-      <param name="title" value="$LOCALIZE[20386]"/>
-      <param name="path" value="videodb://recentlyaddedmovies/"/>
+      <param name="title" value="$VAR[DoDiRow1Title]"/>
+      <param name="path" value="$VAR[DoDiRow1Path]"/>
+      <param name="target" value="$VAR[DoDiRow1Target]"/>
+      <param name="poster_visible" value="Integer.IsEqual(Container(9000).CurrentItem,1) | Integer.IsEqual(Container(9000).CurrentItem,2)"/>
       <param name="up" value="9000"/>
       <param name="down" value="9200"/>
     </include>
 
-    <!-- Scaffale 2: episodi aggiunti di recente (compare in parte sotto, come su Apple TV) -->
-    <include content="DoDiPosterShelf">
+    <!-- Scaffale 2: Preferiti (Film, Serie, Musica) oppure add-on musicali (voce Add-on) -->
+    <include content="DoDiShelf">
       <param name="list_id" value="9200"/>
       <param name="label_top" value="740"/>
       <param name="list_top" value="785"/>
-      <param name="title" value="$LOCALIZE[20387]"/>
-      <param name="path" value="videodb://recentlyaddedepisodes/"/>
+      <param name="title" value="$VAR[DoDiRow2Title]"/>
+      <param name="path" value="$VAR[DoDiRow2Path]"/>
+      <param name="target" value="$VAR[DoDiRow2Target]"/>
+      <param name="poster_visible" value="false"/>
+      <param name="visible" value="Integer.IsEqual(Container(9000).CurrentItem,1) | Integer.IsEqual(Container(9000).CurrentItem,2) | Integer.IsEqual(Container(9000).CurrentItem,3) | Integer.IsEqual(Container(9000).CurrentItem,5)"/>
       <param name="up" value="9100"/>
+      <param name="up_cond" value="Integer.IsGreater(Container(9100).NumItems,0)"/>
       <param name="down" value="9200"/>
     </include>
 

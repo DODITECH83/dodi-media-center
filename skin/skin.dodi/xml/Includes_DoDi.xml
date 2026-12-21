@@ -1,20 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
 
-  <!-- Locandina: per le serie usa la locandina della serie, altrimenti quella del film -->
+  <!-- ===== Percorsi e titoli dei due scaffali, scelti in base alla voce del menu (1 Film, 2 Serie, 3 Musica, 5 Add-on) ===== -->
+  <variable name="DoDiRow1Path">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,1)">videodb://recentlyaddedmovies/</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,2)">videodb://recentlyaddedepisodes/</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,3)">musicdb://recentlyaddedalbums/</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">addons://sources/video/</value>
+    <value>favourites://</value>
+  </variable>
+  <variable name="DoDiRow1Target">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,3)">music</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">videos</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,1) | Integer.IsEqual(Container(9000).CurrentItem,2)">videos</value>
+    <value></value>
+  </variable>
+  <variable name="DoDiRow1Title">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,1)">$LOCALIZE[20386]</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,2)">$LOCALIZE[20387]</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,3)">$LOCALIZE[359]</value>
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">$LOCALIZE[1037]</value>
+    <value>$LOCALIZE[10134]</value>
+  </variable>
+
+  <variable name="DoDiRow2Path">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">addons://sources/audio/</value>
+    <value>favourites://</value>
+  </variable>
+  <variable name="DoDiRow2Target">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">music</value>
+    <value></value>
+  </variable>
+  <variable name="DoDiRow2Title">
+    <value condition="Integer.IsEqual(Container(9000).CurrentItem,5)">$LOCALIZE[1038]</value>
+    <value>$LOCALIZE[10134]</value>
+  </variable>
+
+  <!-- Il secondo scaffale esiste solo per Film, Serie, Musica e Add-on -->
+  <variable name="DoDiFanartVar">
+    <value condition="Control.HasFocus(9200) + !String.IsEmpty(Container(9200).ListItem.Art(tvshow.fanart))">$INFO[Container(9200).ListItem.Art(tvshow.fanart)]</value>
+    <value condition="Control.HasFocus(9200)">$INFO[Container(9200).ListItem.Art(fanart)]</value>
+    <value condition="Control.HasFocus(9100) + !String.IsEmpty(Container(9100).ListItem.Art(tvshow.fanart))">$INFO[Container(9100).ListItem.Art(tvshow.fanart)]</value>
+    <value condition="Control.HasFocus(9100)">$INFO[Container(9100).ListItem.Art(fanart)]</value>
+    <value></value>
+  </variable>
+
+  <!-- Locandina verticale (film, serie) -->
   <variable name="DoDiPosterVar">
     <value condition="!String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
     <value>$INFO[ListItem.Art(poster)]</value>
   </variable>
+  <!-- Icona quadrata (add-on, preferiti, album) -->
+  <variable name="DoDiSquareVar">
+    <value condition="!String.IsEmpty(ListItem.Art(thumb))">$INFO[ListItem.Art(thumb)]</value>
+    <value condition="!String.IsEmpty(ListItem.Art(icon))">$INFO[ListItem.Art(icon)]</value>
+    <value>$INFO[ListItem.Icon]</value>
+  </variable>
 
-  <!-- Scaffale orizzontale di locandine in stile tvOS: zoom morbido al focus, titolo sotto la locandina -->
-  <include name="DoDiPosterShelf">
+  <!-- Scaffale orizzontale in stile tvOS. Locandine verticali per Film/Serie, riquadri quadrati con nome per il resto. -->
+  <include name="DoDiShelf">
     <param name="list_id" default="9100"/>
     <param name="label_top" default="230"/>
     <param name="list_top" default="275"/>
     <param name="title" default=""/>
     <param name="path" default=""/>
+    <param name="target" default=""/>
+    <param name="poster_visible" default="false"/>
+    <param name="visible" default="true"/>
     <param name="up" default="9000"/>
+    <param name="up_cond" default="true"/>
     <param name="down" default="9100"/>
     <definition>
       <control type="label">
@@ -25,7 +79,7 @@
         <font>font32</font>
         <textcolor>white</textcolor>
         <label>$PARAM[title]</label>
-        <visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
+        <visible>[$PARAM[visible]] + Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
       </control>
       <control type="list" id="$PARAM[list_id]">
         <left>100</left>
@@ -33,11 +87,12 @@
         <width>1820</width>
         <height>450</height>
         <orientation>horizontal</orientation>
-        <onup>$PARAM[up]</onup>
+        <onup condition="$PARAM[up_cond]">$PARAM[up]</onup>
+        <onup>9000</onup>
         <ondown>$PARAM[down]</ondown>
         <preloaditems>2</preloaditems>
         <scrolltime tween="sine" easing="out">300</scrolltime>
-        <visible>Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
+        <visible>[$PARAM[visible]] + Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
         <itemlayout width="300" height="450">
           <control type="image">
             <left>20</left>
@@ -46,6 +101,27 @@
             <height>390</height>
             <aspectratio scalediffuse="false">scale</aspectratio>
             <texture diffuse="dodi_card_mask.png" fallback="DefaultVideo.png" background="true">$VAR[DoDiPosterVar]</texture>
+            <visible>$PARAM[poster_visible]</visible>
+          </control>
+          <control type="image">
+            <left>20</left>
+            <top>40</top>
+            <width>260</width>
+            <height>260</height>
+            <aspectratio scalediffuse="false">keep</aspectratio>
+            <texture diffuse="dodi_card_mask.png" fallback="DefaultAddon.png" background="true">$VAR[DoDiSquareVar]</texture>
+            <visible>![$PARAM[poster_visible]]</visible>
+          </control>
+          <control type="label">
+            <left>10</left>
+            <top>312</top>
+            <width>280</width>
+            <height>36</height>
+            <font>font12</font>
+            <textcolor>grey</textcolor>
+            <align>center</align>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>![$PARAM[poster_visible]]</visible>
           </control>
         </itemlayout>
         <focusedlayout width="300" height="450">
@@ -58,6 +134,28 @@
               <height>390</height>
               <aspectratio scalediffuse="false">scale</aspectratio>
               <texture diffuse="dodi_card_mask.png" fallback="DefaultVideo.png" background="true">$VAR[DoDiPosterVar]</texture>
+              <visible>$PARAM[poster_visible]</visible>
+            </control>
+            <control type="image">
+              <left>20</left>
+              <top>40</top>
+              <width>260</width>
+              <height>260</height>
+              <aspectratio scalediffuse="false">keep</aspectratio>
+              <texture diffuse="dodi_card_mask.png" fallback="DefaultAddon.png" background="true">$VAR[DoDiSquareVar]</texture>
+              <visible>![$PARAM[poster_visible]]</visible>
+            </control>
+            <control type="label">
+              <left>10</left>
+              <top>312</top>
+              <width>280</width>
+              <height>36</height>
+              <font>font12</font>
+              <textcolor>white</textcolor>
+              <align>center</align>
+              <scroll>true</scroll>
+              <label>$INFO[ListItem.Label]</label>
+              <visible>![$PARAM[poster_visible]]</visible>
             </control>
             <control type="label">
               <left>20</left>
@@ -69,10 +167,11 @@
               <align>center</align>
               <scroll>true</scroll>
               <label>$INFO[ListItem.Label]</label>
+              <visible>$PARAM[poster_visible]</visible>
             </control>
           </control>
         </focusedlayout>
-        <content limit="20">$PARAM[path]</content>
+        <content limit="20" target="$PARAM[target]">$PARAM[path]</content>
       </control>
     </definition>
   </include>
