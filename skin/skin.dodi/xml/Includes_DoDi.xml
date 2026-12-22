@@ -45,6 +45,29 @@
     <value></value>
   </variable>
 
+
+  <!-- ===== Schermata di benvenuto (italiano se DMC e' in italiano, altrimenti inglese) ===== -->
+  <variable name="DoDiWelcomeTitle">
+    <value condition="String.StartsWith(System.Language,Ital)">Benvenuto in DoDi Media Center</value>
+    <value>Welcome to DoDi Media Center</value>
+  </variable>
+  <variable name="DoDiWelcomeSub">
+    <value condition="String.StartsWith(System.Language,Ital)">Da dove vuoi iniziare? Puoi cambiare tutto più tardi.</value>
+    <value>Where would you like to start? You can change everything later.</value>
+  </variable>
+  <variable name="DoDiWelcomeBtn1">
+    <value condition="String.StartsWith(System.Language,Ital)">Aggiungi i tuoi film e le tue serie</value>
+    <value>Add your movies and TV shows</value>
+  </variable>
+  <variable name="DoDiWelcomeBtn2">
+    <value condition="String.StartsWith(System.Language,Ital)">Installa add-on</value>
+    <value>Install add-ons</value>
+  </variable>
+  <variable name="DoDiWelcomeBtn3">
+    <value condition="String.StartsWith(System.Language,Ital)">Vai alla Home</value>
+    <value>Go to Home</value>
+  </variable>
+
   <!-- Locandina verticale (film, serie) -->
   <variable name="DoDiPosterVar">
     <value condition="!String.IsEmpty(ListItem.Art(tvshow.poster))">$INFO[ListItem.Art(tvshow.poster)]</value>
@@ -92,7 +115,8 @@
         <ondown>$PARAM[down]</ondown>
         <preloaditems>2</preloaditems>
         <scrolltime tween="sine" easing="out">300</scrolltime>
-        <visible>[$PARAM[visible]] + Integer.IsGreater(Container($PARAM[list_id]).NumItems,0)</visible>
+        <!-- La lista deve essere visibile per poter caricare il contenuto: niente condizione su NumItems qui -->
+        <visible>$PARAM[visible]</visible>
         <itemlayout width="300" height="450">
           <control type="image">
             <left>20</left>

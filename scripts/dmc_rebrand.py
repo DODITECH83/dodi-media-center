@@ -162,6 +162,111 @@ def step_core_files(src: Path, env, make_default: bool):
     print("[DMC] 3/6 Nome dispositivo, skin predefinita, registrazione skin nel build, installer")
 
 
+def slim_flags():
+    """Legge le opzioni CMake dal file build/slim.env."""
+    f = ROOT / "build" / "slim.env"
+    if not f.exists():
+        return []
+    m = re.search(r'SLIM_CMAKE_FLAGS="([^"]*)"', f.read_text(encoding="utf-8"))
+    return [x for x in (m.group(1).split() if m else []) if not x.startswith("-DCMAKE_BUILD_TYPE")]
+
+
+def step_slim(src: Path):
+    """Versione leggera: opzioni di build ridotte, niente controllo versione di Kodi, servizi di rete spenti."""
+    # 1) Opzioni CMake del build Windows (BuildSetup.bat le passa a cmake tramite %cmakeProps%)
+    flags = " ".join(slim_flags())
+    bs = src / "tools/buildsteps/windows/BuildSetup.bat"
+    if bs.exists() and flags:
+        t = bs.read_text(encoding="utf-8")
+        old = "%cmakeProps% %base_dir%"
+        if old in t and "DMC-SLIM" not in t:
+            t = t.replace(old, f"%cmakeProps% {flags} %base_dir%", 1)
+            t = t.replace("  cmake.exe -G", "  rem DMC-SLIM\n  cmake.exe -G", 1)
+            bs.write_text(t, encoding="utf-8")
+        elif "DMC-SLIM" not in t:
+            print("[DMC]   ATTENZIONE: riga cmake di BuildSetup.bat non trovata, opzioni slim non applicate")
+
+    # 2) Rimuove il controllo versione (avviserebbe di nuove versioni di Kodi, non di DMC)
+    vc = src / "addons/service.xbmc.versioncheck"
+    if vc.exists():
+        shutil.rmtree(vc)
+    mf = src / "system/addon-manifest.xml"
+    mt = mf.read_text(encoding="utf-8")
+    mt2 = re.sub(r"[ \t]*<addon[^>]*>service\.xbmc\.versioncheck</addon>\r?\n?", "", mt)
+    if mt2 != mt:
+        mf.write_text(mt2, encoding="utf-8")
+
+    # 3) Impostazioni predefinite piu' leggere
+    st = src / "system/settings/settings.xml"
+    t = st.read_text(encoding="utf-8")
+    t = re.sub(r'(id="services\.zeroconf"[^>]*>\s*<level>\d+</level>\s*<default>)true(</default>)',
+               lambda m: m.group(1) + "false" + m.group(2), t)
+    st.write_text(t, encoding="utf-8")
+    print(f"[DMC] SLIM: opzioni di build [{flags}], versioncheck rimosso, annuncio servizi di rete spento")
+
+
+def step_italian(src: Path, env):
+    """Include l'italiano e lo imposta come lingua predefinita. Se il download fallisce resta l'inglese (nessun danno)."""
+    import gzip
+    import io
+    import urllib.request
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    lang_id = "resource.language.it_it"
+    bases = ["https://mirrors.kodi.tv/addons/omega", "http://mirrors.kodi.tv/addons/omega",
+             "https://kodi.mirror.garr.it/addons/omega"]
+    dest = src / "addons" / lang_id
+    ok = dest.exists()
+    if not ok:
+        for base in bases:
+            try:
+                raw = urllib.request.urlopen(base + "/addons.xml.gz", timeout=60).read()
+                root = ET.fromstring(gzip.decompress(raw))
+                ver = next((a.get("version") for a in root.iter("addon") if a.get("id") == lang_id), None)
+                if not ver:
+                    continue
+                data = urllib.request.urlopen(f"{base}/{lang_id}/{lang_id}-{ver}.zip", timeout=120).read()
+                with zipfile.ZipFile(io.BytesIO(data)) as z:
+                    z.extractall(src / "addons")
+                ok = (dest / "addon.xml").exists()
+                if ok:
+                    print(f"[DMC] Italiano scaricato: {lang_id} {ver}")
+                    break
+            except Exception as e:  # rete, formato, ecc.
+                print(f"[DMC]   download italiano da {base} non riuscito: {e}")
+    if not ok:
+        print("[DMC]   ATTENZIONE: italiano NON incluso, DMC restera' in inglese")
+        return False
+
+    # manifest: add-on di sistema abilitata
+    mf = src / "system/addon-manifest.xml"
+    mt = mf.read_text(encoding="utf-8")
+    if lang_id not in mt:
+        new = re.sub(r"([ \t]*)<addon>resource\.language\.en_gb</addon>",
+                     lambda m: m.group(0) + "\n" + m.group(1) + f"<addon>{lang_id}</addon>", mt, count=1)
+        if new == mt:
+            print("[DMC]   ATTENZIONE: en_gb non trovata nel manifest, italiano non attivato")
+            shutil.rmtree(dest, ignore_errors=True)
+            return False
+        mf.write_text(new, encoding="utf-8")
+
+    # impostazioni predefinite: lingua e regione
+    st = src / "system/settings/settings.xml"
+    t = st.read_text(encoding="utf-8")
+    t = re.sub(r'(id="locale\.language"[^>]*>\s*<level>\d+</level>\s*<default>)resource\.language\.en_gb(</default>)',
+               lambda m: m.group(1) + lang_id + m.group(2), t)
+    li = dest / "langinfo.xml"
+    if li.exists():
+        r = re.search(r'<region name="([^"]+)"', li.read_text(encoding="utf-8", errors="ignore"))
+        if r:
+            t = re.sub(r'(id="locale\.country"[^>]*>\s*<level>\d+</level>\s*<default>)[^<]*(</default>)',
+                       lambda m: m.group(1) + r.group(1) + m.group(2), t, count=1)
+    st.write_text(t, encoding="utf-8")
+    print("[DMC] ITALIANO: incluso e impostato come lingua predefinita")
+    return True
+
+
 def step_skin(src: Path, strip_lang: bool):
     est, dst, overlay = src / "addons/skin.estuary", src / "addons/skin.dodi", ROOT / "skin/skin.dodi"
     if not est.exists():
@@ -231,9 +336,11 @@ def main():
         sys.exit(f"[DMC] version.txt non trovato in {src}")
     env = load_env()
     step_identity(src, env)
+    step_italian(src, env)
     step_strings(src, env)
     step_core_files(src, env, make_default=not a.keep_estuary)
     step_skin(src, a.strip_languages)
+    step_slim(src)
     if a.strip_languages:
         for d in (src / "addons").glob("resource.language.*"):
             if d.name not in ("resource.language.en_gb", "resource.language.it_it"):
