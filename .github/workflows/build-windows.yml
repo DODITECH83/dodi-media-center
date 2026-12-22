@@ -59,6 +59,25 @@ jobs:
           Get-ChildItem -Path work\kodi\project\Win32BuildSetup -Filter *.exe | Copy-Item -Destination dist
           Get-ChildItem dist
 
+      - name: Misura le dimensioni (DMC contro Kodi)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $dmc = (Get-ChildItem dist\*.exe | Select-Object -First 1)
+          $dmcMB = [math]::Round($dmc.Length / 1MB, 1)
+          $lines = @("## Dimensioni", "", "| | MB |", "|---|---|", "| Installer DMC | $dmcMB |")
+          try {
+            $r = Invoke-WebRequest -Method Head -Uri "https://mirrors.kodi.tv/releases/windows/win64/kodi-21.2-Omega-x64.exe" -UseBasicParsing
+            $kodiMB = [math]::Round([int64]($r.Headers['Content-Length'] | Select-Object -First 1) / 1MB, 1)
+            $lines += "| Installer Kodi 21.2 | $kodiMB |"
+            $lines += ""
+            $lines += "Differenza: " + [math]::Round($kodiMB - $dmcMB, 1) + " MB"
+          } catch { $lines += "(confronto con Kodi non disponibile: $_)" }
+          $app = Get-ChildItem -Path work\kodi\project\Win32BuildSetup\BUILD_WIN32\application -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum
+          if ($app.Sum) { $lines += ""; $lines += "Cartella installata: " + [math]::Round($app.Sum / 1MB, 1) + " MB" }
+          $lines | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $lines
+
       - uses: actions/upload-artifact@v4
         with:
           name: dmc-windows-x64
