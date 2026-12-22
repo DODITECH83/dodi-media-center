@@ -15,8 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _write_text_lf(self, data, encoding="utf-8", errors=None, newline=None):
-    """Scrive sempre con fine riga LF (Windows altrimenti converte in CRLF e rovina .po/.xml)."""
-    with open(self, "w", encoding=encoding, errors=errors, newline="\n") as f:
+    """Scrive mantenendo i fine riga originali del file (CRLF per i .bat di Windows, LF altrimenti)."""
+    nl = "\n"
+    try:
+        with open(self, "rb") as f:
+            if b"\r\n" in f.read():
+                nl = "\r\n"
+    except OSError:
+        pass
+    with open(self, "w", encoding=encoding, errors=errors, newline=nl) as f:
         return f.write(data)
 
 
