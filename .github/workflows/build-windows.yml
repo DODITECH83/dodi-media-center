@@ -20,8 +20,8 @@ jobs:
       - name: Scarica Kodi e applica DMC
         shell: bash
         run: |
-          ./scripts/fetch_upstream.sh
-          ./scripts/rebrand.sh work/kodi --strip-languages
+          bash ./scripts/fetch_upstream.sh
+          bash ./scripts/rebrand.sh work/kodi --strip-languages
 
       - uses: actions/setup-java@v4
         with:
