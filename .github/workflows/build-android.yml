@@ -1,0 +1,119 @@
+name: Build Android
+
+# Android / Google TV / Fire TV.  Si avvia a mano: Actions > Build Android > Run workflow.
+# Segue docs/README.Android.md di Kodi 21 (NDK 21.4.7075529, SDK android-34, build-tools 33.0.1).
+# Ogni architettura impiega circa 1-2 ore. L'APK e' firmato con una chiave "debug": va bene per
+# l'installazione manuale (sideload) su Google TV e Fire TV.
+#
+#   arm64-v8a    Google TV, Chromecast con Google TV, Fire TV Stick 4K Max / 4K 2a gen, telefoni moderni
+#   armeabi-v7a  Fire TV Stick vecchie e box a 32 bit
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64-v8a
+            host: aarch64-linux-android
+          - arch: armeabi-v7a
+            host: arm-linux-androideabi
+    env:
+      NDK_VERSION: 21.4.7075529
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libera spazio sul disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Strumenti di sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake autopoint bison build-essential cmake curl flex gawk gettext git gperf \
+            libcurl4-openssl-dev libtool lib32stdc++6 lib32z1 lib32z1-dev nasm ninja-build patch \
+            pkg-config python3 swig unzip zip zlib1g-dev
+
+      - name: SDK e NDK Android
+        run: |
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM="$(ls "$ANDROID_SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;33.0.1" "ndk;${NDK_VERSION}"
+          ls "$ANDROID_SDK_ROOT/ndk"
+
+      - name: Chiave di firma debug
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -keystore ~/.android/debug.keystore -v -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
+            -keyalg RSA -keysize 2048 -validity 10000 || true
+
+      - name: Scarica Kodi e applica DMC
+        run: |
+          ./scripts/fetch_upstream.sh
+          ./scripts/rebrand.sh work/kodi --strip-languages
+
+      - name: Dipendenze cross-compilate (lungo)
+        working-directory: work/kodi/tools/depends
+        run: |
+          ./bootstrap
+          ./configure \
+            --with-tarballs="$HOME/android-tools/xbmc-tarballs" \
+            --host=${{ matrix.host }} \
+            --with-sdk-path="$ANDROID_SDK_ROOT" \
+            --with-ndk-path="$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" \
+            --prefix="$HOME/android-tools/xbmc-depends"
+          make -j"$(nproc)"
+
+      - name: Genera il sistema di build
+        working-directory: work/kodi
+        run: |
+          mkdir -p "$HOME/kodi-build"
+          set -a; source "$GITHUB_WORKSPACE/build/slim.env"; set +a
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$HOME/kodi-build" CMAKE_EXTRA_ARGUMENTS="$SLIM_CMAKE_FLAGS"
+
+      - name: Compila DMC
+        working-directory: /home/runner/kodi-build
+        run: make -j"$(nproc)"
+
+      - name: Crea l'APK
+        working-directory: /home/runner/kodi-build
+        run: make apk
+
+      - name: Raccogli APK
+        run: |
+          mkdir -p dist
+          APK="$(find "$HOME/kodi-build" work/kodi -name '*.apk' -type f 2>/dev/null | head -1)"
+          echo "APK trovato: $APK"
+          test -n "$APK"
+          cp "$APK" "dist/dmc-${{ matrix.arch }}.apk"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmc-android-${{ matrix.arch }}
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
