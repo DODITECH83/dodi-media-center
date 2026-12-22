@@ -67,8 +67,8 @@ jobs:
 
       - name: Scarica Kodi e applica DMC
         run: |
-          ./scripts/fetch_upstream.sh
-          ./scripts/rebrand.sh work/kodi --strip-languages
+          bash ./scripts/fetch_upstream.sh
+          bash ./scripts/rebrand.sh work/kodi --strip-languages
 
       - name: Dipendenze cross-compilate (lungo)
         working-directory: work/kodi/tools/depends
