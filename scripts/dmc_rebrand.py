@@ -182,8 +182,11 @@ def step_slim(src: Path):
     """Versione leggera: opzioni di build ridotte, niente controllo versione di Kodi, servizi di rete spenti."""
     # 1) Opzioni CMake del build Windows (BuildSetup.bat le passa a cmake tramite %cmakeProps%)
     flags = " ".join(slim_flags())
+    # Windows: le opzioni di build ridotte NON sono ancora provate su Windows (hanno rotto la compilazione):
+    # restano disattivate. Si attivano solo con la variabile DMC_SLIM_WINDOWS=1.
+    import os
     bs = src / "tools/buildsteps/windows/BuildSetup.bat"
-    if bs.exists() and flags:
+    if bs.exists() and flags and os.environ.get("DMC_SLIM_WINDOWS") == "1":
         t = bs.read_text(encoding="utf-8")
         old = "%cmakeProps% %base_dir%"
         if old in t and "DMC-SLIM" not in t:
@@ -209,7 +212,7 @@ def step_slim(src: Path):
     t = re.sub(r'(id="services\.zeroconf"[^>]*>\s*<level>\d+</level>\s*<default>)true(</default>)',
                lambda m: m.group(1) + "false" + m.group(2), t)
     st.write_text(t, encoding="utf-8")
-    print(f"[DMC] SLIM: opzioni di build [{flags}], versioncheck rimosso, annuncio servizi di rete spento")
+    print("[DMC] SLIM: versioncheck rimosso, annuncio servizi di rete spento (opzioni di build ridotte: solo Android)")
 
 
 def step_italian(src: Path, env):
