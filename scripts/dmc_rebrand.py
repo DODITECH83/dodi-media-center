@@ -308,11 +308,33 @@ def step_skin(src: Path, strip_lang: bool):
 
 
 def ensure_pillow():
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        print("[DMC]   installo Pillow...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pillow"])
+    """Assicura che Pillow (libreria PIL per le immagini) sia disponibile, in tutti i modi possibili."""
+    import importlib
+    import site
+
+    def ok():
+        importlib.invalidate_caches()
+        try:
+            user_site = site.getusersitepackages()
+            if user_site not in sys.path and Path(user_site).exists():
+                site.addsitedir(user_site)  # la cartella utente puo' nascere dopo l'avvio di Python
+            importlib.import_module("PIL")
+            return True
+        except ImportError:
+            return False
+
+    if ok():
+        return
+    print("[DMC]   installo Pillow...")
+    for extra in ([], ["--break-system-packages"], ["--user"]):
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pillow"] + extra)
+        if r.returncode == 0 and ok():
+            return
+    if sys.platform.startswith("linux"):
+        subprocess.run(["sudo", "-n", "apt-get", "install", "-y", "--no-install-recommends", "python3-pil"])
+        if ok():
+            return
+    sys.exit("[DMC] ERRORE: impossibile installare Pillow (libreria PIL)")
 
 
 def step_graphics(src: Path):
