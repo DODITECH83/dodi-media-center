@@ -1,0 +1,91 @@
+name: Analizza APK
+
+# Controlla l'ultimo APK Android costruito, senza bisogno del telefono.
+# Si avvia a mano: Actions > Analizza APK > Run workflow. Il risultato e' nella pagina Summary.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  analizza:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Scarica l'ultimo APK a 64 bit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=$(gh run list -R "${{ github.repository }}" --workflow build-android.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          echo "Build Android usata: $RUN"
+          test -n "$RUN"
+          gh run download "$RUN" -R "${{ github.repository }}" -p 'dmc-android-arm64*' -D apk
+          find apk -name '*.apk' -exec ls -l {} \;
+
+      - name: Analisi
+        run: |
+          APK=$(find apk -name '*.apk' | head -1)
+          AAPT2=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | tail -1)
+          OUT=report.md
+          {
+            echo "## Analisi APK"
+            echo
+            echo "File: \`$APK\` ($(du -h "$APK" | cut -f1))"
+            echo
+            echo "### Dati dell'app"
+            echo '```'
+            "$AAPT2" dump badging "$APK" | grep -E "^package:|sdkVersion|targetSdkVersion|launchable-activity|native-code|uses-permission: name='android.permission.(INTERNET|MANAGE_EXTERNAL|WRITE_EXTERNAL)" || true
+            echo '```'
+            echo
+            echo "### Libreria principale dichiarata nel manifest"
+            echo '```'
+            "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | grep -B1 -A2 "lib_name" || true
+            echo '```'
+          } > $OUT
+
+          mkdir x && cd x && unzip -q "../$APK" 'lib/arm64-v8a/*' 'classes*.dex' 2>/dev/null || true
+          {
+            echo
+            echo "### Librerie native nell'APK (arm64-v8a)"
+            echo '```'
+            ls -l lib/arm64-v8a 2>/dev/null | awk '{print $5, $9}' | sort -k2 | head -60
+            echo '```'
+          } >> ../$OUT
+
+          MAIN=$(ls lib/arm64-v8a 2>/dev/null | grep -i -E 'dmc|kodi' | head -1)
+          {
+            echo
+            echo "### Libreria principale: \`${MAIN:-NON TROVATA}\`"
+          } >> ../$OUT
+          if [ -n "$MAIN" ]; then
+            {
+              echo
+              echo "Dipendenze che mancano nell'APK (se vuoto: nessuna):"
+              echo '```'
+              for n in $(readelf -d "lib/arm64-v8a/$MAIN" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
+                [ -e "lib/arm64-v8a/$n" ] && continue
+                case "$n" in
+                  libc.so|libm.so|libdl.so|liblog.so|libandroid.so|libEGL.so|libGLESv1_CM.so|libGLESv2.so|libGLESv3.so|libz.so|libOpenSLES.so|libmediandk.so|libnativewindow.so|libvulkan.so|libaaudio.so|libjnigraphics.so|libcamera2ndk.so|libamidi.so) ;;
+                  *) echo "MANCA: $n" ;;
+                esac
+              done
+              echo '```'
+              echo
+              echo "Nomi Java/JNI scritti dentro la libreria (devono corrispondere a it/doditech/dmc):"
+              echo '```'
+              strings -a "lib/arm64-v8a/$MAIN" | grep -o -E "(org/xbmc/[A-Za-z0-9_/]+|it/doditech/dmc[A-Za-z0-9_/]*)" | sort | uniq -c | sort -rn | head -25
+              echo '```'
+            } >> ../$OUT
+          fi
+
+          {
+            echo
+            echo "### Classi Java nel pacchetto (dex)"
+            echo '```'
+            for d in classes*.dex; do strings -a "$d" | grep -o -E "L(it/doditech/dmc|org/xbmc/kodi)/[A-Za-z0-9_/\$]*;" ; done | sort -u | head -25
+            echo '```'
+          } >> ../$OUT
+
+          cat ../$OUT
+          cat ../$OUT >> "$GITHUB_STEP_SUMMARY"
