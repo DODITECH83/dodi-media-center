@@ -261,6 +261,16 @@ def step_italian(src: Path, env):
             return False
         mf.write_text(new, encoding="utf-8")
 
+    # Android/Linux: il pacchetto contiene SOLO le add-on elencate in cmake/installdata/common/addons.txt.
+    # Senza questa riga l'italiano e' nel manifest ma non nell'APK -> arresto all'avvio (SIGSEGV).
+    at = src / "cmake/installdata/common/addons.txt"
+    if at.exists():
+        raw = at.read_bytes().decode("utf-8")
+        nlx = "\r\n" if "\r\n" in raw else "\n"
+        if lang_id not in raw:
+            raw = raw.replace("addons/resource.language.en_gb/*", "addons/resource.language.en_gb/*" + nlx + f"addons/{lang_id}/*", 1)
+            at.write_bytes(raw.encode("utf-8"))
+            print("[DMC] ITALIANO: aggiunto a addons.txt (pacchetto Android)")
     # impostazioni predefinite: lingua e regione
     st = src / "system/settings/settings.xml"
     t = st.read_text(encoding="utf-8")
